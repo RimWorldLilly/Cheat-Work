@@ -22,7 +22,7 @@ namespace Lilly.CheatWork
 
             listing.Label("즉시 작업 처리");
             listing.CheckboxLabeled("즉시 채굴 및 광맥 채굴", ref settings.InstantMining);
-            listing.CheckboxLabeled("즉시 건물 해체", ref settings.InstantDeconstruction);\n            listing.CheckboxLabeled("즉시 건물 수리", ref settings.InstantRepair);
+            listing.CheckboxLabeled("즉시 건물 해체", ref settings.InstantDeconstruction);            listing.CheckboxLabeled("즉시 건물 수리", ref settings.InstantRepair);
             listing.CheckboxLabeled("즉시 바닥 및 기초 제거", ref settings.InstantFloorRemoval);
             listing.CheckboxLabeled("즉시 식물 제초", ref settings.InstantPlantCutting);
             listing.CheckboxLabeled("즉시 식물 수확", ref settings.InstantPlantHarvest);
@@ -48,7 +48,7 @@ namespace Lilly.CheatWork
         }
 
         public static bool InstantMining => IsEnabled(s => s.InstantMining);
-        public static bool InstantDeconstruction => IsEnabled(s => s.InstantDeconstruction);\n        public static bool InstantRepair => IsEnabled(s => s.InstantRepair);
+        public static bool InstantDeconstruction => IsEnabled(s => s.InstantDeconstruction);        public static bool InstantRepair => IsEnabled(s => s.InstantRepair);
         public static bool InstantFloorRemoval => IsEnabled(s => s.InstantFloorRemoval);
         public static bool InstantPlantCutting => IsEnabled(s => s.InstantPlantCutting);
         public static bool InstantPlantHarvest => IsEnabled(s => s.InstantPlantHarvest);
@@ -76,7 +76,7 @@ namespace Lilly.CheatWork
     {
         private bool LegacyEnabled = true;
         public bool InstantMining = true;
-        public bool InstantDeconstruction = true;\n        public bool InstantRepair = true;
+        public bool InstantDeconstruction = true;        public bool InstantRepair = true;
         public bool InstantFloorRemoval = true;
         public bool InstantPlantCutting = true;
         public bool InstantPlantHarvest = true;
@@ -91,7 +91,7 @@ namespace Lilly.CheatWork
             base.ExposeData();
             Scribe_Values.Look(ref LegacyEnabled, "enabled", true);
             Scribe_Values.Look(ref InstantMining, "instantMining", LegacyEnabled);
-            Scribe_Values.Look(ref InstantDeconstruction, "instantDeconstruction", LegacyEnabled);\n            Scribe_Values.Look(ref InstantRepair, "instantRepair", LegacyEnabled);
+            Scribe_Values.Look(ref InstantDeconstruction, "instantDeconstruction", LegacyEnabled);            Scribe_Values.Look(ref InstantRepair, "instantRepair", LegacyEnabled);
             Scribe_Values.Look(ref InstantFloorRemoval, "instantFloorRemoval", LegacyEnabled);
             Scribe_Values.Look(ref InstantPlantCutting, "instantPlantCutting", LegacyEnabled);
             Scribe_Values.Look(ref InstantPlantHarvest, "instantPlantHarvest", LegacyEnabled);
