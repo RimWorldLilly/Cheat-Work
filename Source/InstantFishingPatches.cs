@@ -33,24 +33,16 @@ namespace Lilly.CheatWork
         }
     }
 
-    // If the feature is enabled after a map is already running (or a saved game
-    // is loaded), perform one initial pass only. Normal operation is event-driven.
-    [HarmonyPatch(typeof(GameComponentUtility), nameof(GameComponentUtility.GameComponentTick))]
-    internal static class InstantFishingEnableTransition_Patch
+    // One initial pass after the map/game finishes initialization. After this,
+    // regular processing is triggered only by WaterBody.Population increases.
+    [HarmonyPatch(typeof(GameComponentUtility), nameof(GameComponentUtility.FinalizeInit))]
+    internal static class InstantFishing_FinalizeInit_Patch
     {
-        private static bool wasEnabled;
-
         [HarmonyPostfix]
         private static void Postfix()
         {
-            bool enabled = CheatWorkMod.InstantFishing &&
-                Scribe.mode == LoadSaveMode.Inactive &&
-                Current.ProgramState == ProgramState.Playing;
-
-            if (enabled && !wasEnabled)
+            if (CheatWorkMod.InstantFishing)
                 InstantFishingProcessor.ProcessExistingZones();
-
-            wasEnabled = enabled;
         }
     }
 
