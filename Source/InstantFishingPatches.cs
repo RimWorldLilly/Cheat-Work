@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
@@ -8,103 +7,250 @@ using Verse.AI;
 
 namespace Lilly.CheatWork
 {
-    [HarmonyPatch(typeof(GameComponentUtility), nameof(GameComponentUtility.GameComponentTick))]
-    internal static class InstantFishingTickPatch
+    // WaterBodyTracker increases WaterBody.Population during its native regeneration
+    // cycle. React to that change instead of polling every fishing zone every N ticks.
+    [HarmonyPatch(typeof(WaterBody), "set_Population")]
+    internal static class WaterBody_Population_InstantFishing_Patch
     {
-        private static int lastCheckTick = -1;
+        [HarmonyPrefix]
+        private static void Prefix(WaterBody __instance, out float __state)
+        {
+            __state = __instance != null ? __instance.Population : 0f;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(WaterBody __instance, float __state)
+        {
+            if (!InstantFishingProcessor.CanRun(__instance?.map))
+                return;
+
+            float newPopulation = __instance.Population;
+            if (newPopulation <= __state)
+                return;
+
+            InstantFishingProcessor.ProcessPopulationIncrease(__instance, __state);
+        }
+    }
+
+    // If the feature is enabled after a map is already running (or a saved game
+    // is loaded), perform one initial pass only. Normal operation is event-driven.
+    [HarmonyPatch(typeof(GameComponentUtility), nameof(GameComponentUtility.GameComponentTick))]
+    internal static class InstantFishingEnableTransition_Patch
+    {
+        private static bool wasEnabled;
 
         [HarmonyPostfix]
         private static void Postfix()
         {
-            if (!CheatWorkMod.InstantFishing || Scribe.mode != LoadSaveMode.Inactive ||
-                Current.ProgramState != ProgramState.Playing)
+            bool enabled = CheatWorkMod.InstantFishing &&
+                Scribe.mode == LoadSaveMode.Inactive &&
+                Current.ProgramState == ProgramState.Playing;
+
+            if (enabled && !wasEnabled)
+                InstantFishingProcessor.ProcessExistingZones();
+
+            wasEnabled = enabled;
+        }
+    }
+
+    // Fish already present when a new zone is drawn won't cause a population
+    // increase event. Process the available surplus once when the zone gets its
+    // first cell.
+    [HarmonyPatch(typeof(Zone), nameof(Zone.AddCell))]
+    internal static class Zone_AddCell_InstantFishing_Patch
+    {
+        [HarmonyPostfix]
+        private static void Postfix(Zone __instance)
+        {
+            Zone_Fishing fishingZone = __instance as Zone_Fishing;
+            if (fishingZone == null || fishingZone.Cells.Count != 1 ||
+                !InstantFishingProcessor.CanRun(fishingZone.Map))
                 return;
 
-            int ticks = Find.TickManager.TicksGame;
-            if (ticks % CheatWorkMod.InstantFishingInterval != 0 || ticks == lastCheckTick)
+            InstantFishingProcessor.ProcessExistingStock(fishingZone);
+        }
+    }
+
+    internal static class InstantFishingProcessor
+    {
+        internal static bool CanRun(Map map)
+        {
+            return CheatWorkMod.InstantFishing &&
+                map != null &&
+                map.waterBodyTracker != null &&
+                map.zoneManager != null &&
+                Scribe.mode == LoadSaveMode.Inactive &&
+                Current.ProgramState == ProgramState.Playing;
+        }
+
+        internal static void ProcessExistingZones()
+        {
+            if (Find.Maps == null)
                 return;
-            lastCheckTick = ticks;
 
             foreach (Map map in Find.Maps)
             {
-                if (map == null || map.zoneManager == null)
+                if (!CanRun(map))
                     continue;
-                foreach (Zone zone in map.zoneManager.AllZones)
+
+                List<Zone> zones = map.zoneManager.AllZones;
+                for (int i = 0; i < zones.Count; i++)
                 {
-                    Zone_Fishing fishingZone = zone as Zone_Fishing;
+                    Zone_Fishing fishingZone = zones[i] as Zone_Fishing;
                     if (fishingZone != null)
-                        TryFish(map, fishingZone);
+                        ProcessExistingStock(fishingZone);
                 }
             }
         }
 
-        private static void TryFish(Map map, Zone_Fishing zone)
+        internal static void ProcessExistingStock(Zone_Fishing zone)
         {
-            if (!zone.ShouldFishNow || zone.AllFishableCellsFrozen || !zone.HasAnyFishableCells)
+            if (zone == null || zone.Cells.Count == 0 || !CanRun(zone.Map))
                 return;
 
-            Pawn fisher = FindFisher(map);
+            WaterBody body = zone.Cells[0].GetWaterBody(zone.Map);
+            if (body == null)
+                return;
+
+            // Retain the fishing zone's vanilla population threshold. Only the
+            // fish population above that threshold is eligible for auto-catching.
+            float populationFloor = body.MaxPopulation *
+                Mathf.Clamp01(zone.targetPopulationPct);
+            ProcessZone(zone, body, populationFloor);
+        }
+
+        internal static void ProcessPopulationIncrease(WaterBody body, float previousPopulation)
+        {
+            if (body == null || !CanRun(body.map))
+                return;
+
+            List<Zone> zones = body.map.zoneManager.AllZones;
+            for (int i = 0; i < zones.Count; i++)
+            {
+                Zone_Fishing fishingZone = zones[i] as Zone_Fishing;
+                if (fishingZone == null || fishingZone.Cells.Count == 0)
+                    continue;
+
+                WaterBody zoneBody = fishingZone.Cells[0].GetWaterBody(body.map);
+                if (zoneBody != body)
+                    continue;
+
+                // Catch only the newly regenerated amount, not the whole lake.
+                ProcessZone(fishingZone, body, previousPopulation);
+                if (body.Population <= previousPopulation)
+                    return;
+            }
+        }
+
+        private static void ProcessZone(Zone_Fishing zone, WaterBody body, float populationFloor)
+        {
+            if (zone == null || body == null || !ReferenceEquals(zone.Map, body.map) ||
+                !zone.ShouldFishNow || zone.AllFishableCellsFrozen || !zone.HasAnyFishableCells)
+                return;
+
+            Pawn fisher = FindFisher(body.map);
             if (fisher == null)
                 return;
 
-            IntVec3 cell = zone.RandomFishableCell;
-            if (!cell.IsValid || !zone.IsFishable(cell))
-                return;
-
-            // GetNegativeFishingOutcomes can return null when Odyssey is unavailable.
-            // Do not attempt to reproduce harmful outcomes in this automatic helper.
-            List<NegativeFishingOutcomeDef> negativeOutcomes =
-                FishingUtility.GetNegativeFishingOutcomes(fisher, cell);
-            if (negativeOutcomes != null && negativeOutcomes.Count > 0)
+            // Each iteration represents one vanilla fishing result. This loop runs
+            // only when a water body gains fish (or once when the zone is initialized).
+            int safetyLimit = 10000;
+            while (safetyLimit-- > 0 &&
+                body.Population > populationFloor &&
+                zone.ShouldFishNow &&
+                !zone.AllFishableCellsFrozen &&
+                zone.HasAnyFishableCells)
             {
-                // Consume this fishing attempt and apply vanilla's cooldown without
-                // inflicting the negative effect in automatic zone mode.
-                map.waterBodyTracker.lastNegativeCatchTick = Find.TickManager.TicksGame;
+                IntVec3 cell = zone.RandomFishableCell;
+                if (!cell.IsValid || !zone.IsFishable(cell))
+                    return;
+
+                List<NegativeFishingOutcomeDef> negativeOutcomes =
+                    FishingUtility.GetNegativeFishingOutcomes(fisher, cell);
+                if (negativeOutcomes != null && negativeOutcomes.Count > 0)
+                {
+                    // Keep the vanilla cooldown and repeat-count behavior, but do
+                    // not apply damage or hediffs in automatic mode.
+                    body.map.waterBodyTracker.lastNegativeCatchTick = Find.TickManager.TicksGame;
+                    zone.Notify_Fished();
+                    return;
+                }
+
+                bool rareCatch;
+                List<Thing> catches = FishingUtility.GetCatchesFor(fisher, cell, false, out rareCatch);
+                if (catches == null || catches.Count == 0)
+                {
+                    zone.Notify_Fished();
+                    return;
+                }
+
+                if (rareCatch)
+                {
+                    if (!PlaceCatches(catches, cell, fisher, body.map, int.MaxValue, out _))
+                        return;
+
+                    body.map.waterBodyTracker.lastRareCatchTick = Find.TickManager.TicksGame;
+                    Find.LetterStack.ReceiveLetter(
+                        "LetterLabelRareCatch".Translate(),
+                        "LetterTextRareCatch".Translate(fisher.Named("PAWN")) + ":\n" +
+                            catches.Where(x => x != null).Select(x => x.LabelCap).ToLineList("  - ", false),
+                        LetterDefOf.PositiveEvent,
+                        catches,
+                        null, null, null, null, 0, true);
+                    zone.Notify_Fished();
+                    return;
+                }
+
+                int remainingPopulation = Mathf.Max(
+                    1,
+                    Mathf.CeilToInt(body.Population - populationFloor));
+                if (!PlaceCatches(catches, cell, fisher, body.map,
+                    remainingPopulation, out int placedCount) || placedCount <= 0)
+                    return;
+
+                body.map.waterBodyTracker.Notify_Fished(cell, placedCount);
+                Find.HistoryEventsManager.RecordEvent(
+                    new HistoryEvent(
+                        HistoryEventDefOf.SlaughteredFish,
+                        fisher.Named(HistoryEventArgsNames.Doer)),
+                    true);
                 zone.Notify_Fished();
-                return;
             }
+        }
 
-            bool rareCatch;
-            List<Thing> catches = FishingUtility.GetCatchesFor(fisher, cell, false, out rareCatch);
-            if (catches == null || catches.Count == 0)
-                return;
+        private static bool PlaceCatches(
+            List<Thing> catches,
+            IntVec3 fishCell,
+            Pawn fisher,
+            Map map,
+            int maxCount,
+            out int placedCount)
+        {
+            placedCount = 0;
+            int remaining = maxCount;
 
-            bool placedAny = false;
-            int count = catches.Sum(t => t != null ? t.stackCount : 0);
-            foreach (Thing catchThing in catches)
+            for (int i = 0; i < catches.Count && remaining > 0; i++)
             {
-                if (catchThing == null)
+                Thing catchThing = catches[i];
+                if (catchThing == null || catchThing.Destroyed)
                     continue;
 
-                // Fish should appear beside the fishing spot, not beside an unrelated
-                // colonist who may be on the other side of the map.
-                if (GenPlace.TryPlaceThing(catchThing, cell, map, ThingPlaceMode.Near) ||
-                    GenPlace.TryPlaceThing(catchThing, fisher.Position, map, ThingPlaceMode.Near))
+                if (catchThing.stackCount > remaining)
+                    catchThing.stackCount = remaining;
+
+                int stackCount = catchThing.stackCount;
+                bool placed =
+                    GenPlace.TryPlaceThing(catchThing, fishCell, map, ThingPlaceMode.Near) ||
+                    GenPlace.TryPlaceThing(catchThing, fisher.Position, map, ThingPlaceMode.Near);
+
+                if (placed)
                 {
-                    placedAny = true;
+                    placedCount += stackCount;
+                    remaining -= stackCount;
                 }
             }
 
-            if (!placedAny)
-                return;
-
-            if (rareCatch)
-            {
-                map.waterBodyTracker.lastRareCatchTick = Find.TickManager.TicksGame;
-                Find.LetterStack.ReceiveLetter("LetterLabelRareCatch".Translate(),
-                    "LetterTextRareCatch".Translate(fisher.Named("PAWN")) + ":\n" +
-                    catches.Select(x => x.LabelCap).ToLineList("  - ", false),
-                    LetterDefOf.PositiveEvent, catches, null, null, null, null, 0, true);
-            }
-            else
-            {
-                map.waterBodyTracker.Notify_Fished(cell, count);
-                Find.HistoryEventsManager.RecordEvent(
-                    new HistoryEvent(HistoryEventDefOf.SlaughteredFish,
-                        fisher.Named(HistoryEventArgsNames.Doer)), true);
-            }
-
-            zone.Notify_Fished();
+            return placedCount > 0;
         }
 
         private static Pawn FindFisher(Map map)
@@ -113,36 +259,12 @@ namespace Lilly.CheatWork
             for (int i = 0; i < pawns.Count; i++)
             {
                 Pawn pawn = pawns[i];
-                if (pawn != null && !pawn.Dead && !pawn.Downed && pawn.Faction == Faction.OfPlayer)
+                if (pawn != null && !pawn.Dead && !pawn.Downed &&
+                    pawn.Faction == Faction.OfPlayer)
                     return pawn;
             }
+
             return null;
-        }
-    }
-
-    [HarmonyPatch(typeof(JobDriver_Fish), "MakeNewToils")]
-    internal static class JobDriver_Fish_InstantCompletion_Patch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(ref IEnumerable<Toil> __result)
-        {
-            if (!CheatWorkMod.InstantFishingWork || __result == null)
-                return;
-
-            // Materialize the iterator once so the job receives the modified toils.
-            List<Toil> toils = __result.ToList();
-            for (int i = 0; i < toils.Count; i++)
-            {
-                Toil toil = toils[i];
-                // Shorten only timed toils; keep instant and indefinite toils unchanged.
-                if (toil != null && toil.defaultCompleteMode == ToilCompleteMode.Delay &&
-                    toil.defaultDuration > 1)
-                {
-                    toil.defaultDuration = 1;
-                }
-            }
-
-            __result = toils;
         }
     }
 }
