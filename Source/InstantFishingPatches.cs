@@ -296,6 +296,7 @@ namespace Lilly.CheatWork
 
             return null;
         }
+    }
 
     // Keep the separate option that shortens a pawn's normal fishing job.
     [HarmonyPatch(typeof(JobDriver_Fish), "MakeNewToils")]
@@ -321,6 +322,5 @@ namespace Lilly.CheatWork
 
             __result = toils;
         }
-    }
     }
 }
