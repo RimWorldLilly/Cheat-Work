@@ -47,16 +47,6 @@ namespace Lilly.CheatWork
     }
 
 
-    [HarmonyPatch(typeof(ZoneManager), "Add")]
-    internal static class ZoneManager_Add_Patch
-    {
-        [HarmonyPostfix]
-        private static void Postfix(Zone __0)
-        {
-            ImmediateWork.ProcessGrowingZoneCreation(__0 as Zone_Growing);
-        }
-    }
-
     [HarmonyPatch(typeof(Zone_Growing), nameof(Zone_Growing.SetPlantDefToGrow))]
     internal static class Zone_Growing_SetPlantDefToGrow_Patch
     {
@@ -79,7 +69,7 @@ namespace Lilly.CheatWork
         [HarmonyPostfix]
         private static void Postfix(Zone_Growing __instance, IntVec3 __0)
         {
-            ImmediateWork.ProcessGrowingZoneCell(__instance, __0);
+            ImmediateWork.ProcessGrowingZoneCellAdded(__instance, __0);
         }
     }
 
@@ -257,57 +247,44 @@ namespace Lilly.CheatWork
             }
         }
 
-        internal static void ProcessGrowingZoneCreation(Zone_Growing zone)
+        // Handle each cell only after Zone_Growing.AddCell has actually registered it.
+        // This covers initial zone creation and later cell additions without relying on ZoneManager.Add.
+        internal static void ProcessGrowingZoneCellAdded(Zone_Growing zone, IntVec3 cell)
         {
-            if (zone == null || !CheatWorkMod.InstantSowing || processing || !InGame)
+            if (zone == null || !CheatWorkMod.InstantSowing || processing || !InGame ||
+                !zone.allowSow || !zone.CanAcceptSowNow())
                 return;
 
             Map map = zone.Map;
-            if (map == null)
+            ThingDef plantDef = zone.GetPlantDefToGrow();
+            if (map == null || plantDef == null || plantDef.plant == null ||
+                !plantDef.plant.Sowable || !cell.InBounds(map))
                 return;
 
-            List<IntVec3> cells = zone.Cells;
-            for (int i = 0; i < cells.Count; i++)
+            Plant existingPlant = cell.GetPlant(map);
+            if (existingPlant != null && existingPlant.Spawned && !existingPlant.Destroyed &&
+                CanReplaceExistingPlantForImmediateSowing(zone, cell, existingPlant, plantDef))
             {
-                IntVec3 cell = cells[i];
-                if (!cell.InBounds(map))
-                    continue;
-
-                List<Thing> things = map.thingGrid.ThingsListAtFast(cell);
-                Plant existingPlant = null;
-                for (int j = 0; j < things.Count; j++)
+                using (WorkOutputStorage.Begin(map))
                 {
-                    Plant candidate = things[j] as Plant;
-                    if (candidate != null && candidate.Spawned && !candidate.Destroyed)
+                    processing = true;
+                    try
                     {
-                        existingPlant = candidate;
-                        break;
+                        PlantDestructionMode mode = existingPlant.HarvestableNow
+                            ? PlantDestructionMode.Chop
+                            : PlantDestructionMode.Cut;
+                        CompletePlantWork(map, existingPlant, mode, false);
+                    }
+                    finally
+                    {
+                        processing = false;
                     }
                 }
-
-                ThingDef plantDef = zone.GetPlantDefToGrow();
-                if (existingPlant != null &&
-                    CanReplaceExistingPlantForImmediateSowing(zone, cell, existingPlant, plantDef))
-                {
-                    using (WorkOutputStorage.Begin(map))
-                    {
-                        processing = true;
-                        try
-                        {
-                            PlantDestructionMode mode = existingPlant.HarvestableNow
-                                ? PlantDestructionMode.Chop
-                                : PlantDestructionMode.Cut;
-                            CompletePlantWork(map, existingPlant, mode, false);
-                        }
-                        finally
-                        {
-                            processing = false;
-                        }
-                    }
-                }
-
-                ProcessGrowingZoneCell(zone, cell);
             }
+
+            // Re-check the cell after the plant-work operation. If the plant wasn't removed,
+            // ProcessGrowingZoneCell safely refuses to sow over it.
+            ProcessGrowingZoneCell(zone, cell);
         }
 
         internal static void ProcessGrowingZoneCropChange(Zone_Growing zone, ThingDef previousPlantDef)
