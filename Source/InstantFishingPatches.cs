@@ -102,22 +102,22 @@ namespace Lilly.CheatWork
             return null;
         }
     }
-}
-
 
     [HarmonyPatch(typeof(JobDriver_Fish), "MakeNewToils")]
     internal static class JobDriver_Fish_InstantCompletion_Patch
     {
         [HarmonyPostfix]
-        private static void Postfix(ref IEnumerable<Toil> __result)
+        private static void Postfix(IEnumerable<Toil> __result)
         {
-            if (!CheatWorkMod.InstantFishingWork)
+            if (!CheatWorkMod.InstantFishingWork || __result == null)
                 return;
 
             foreach (Toil toil in __result)
             {
-                if (toil != null)
+                // Shorten only timed toils; keep instant and indefinite toils unchanged.
+                if (toil != null && toil.defaultDuration > 1)
                     toil.defaultDuration = 1;
             }
         }
     }
+}
