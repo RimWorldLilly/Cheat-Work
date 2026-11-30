@@ -6,6 +6,7 @@ namespace Lilly.CheatWork
     public sealed class CheatWorkMod : Mod
     {
         private readonly CheatWorkSettings settings;
+        private string instantFishingIntervalBuffer;
 
         public static CheatWorkMod Instance { get; private set; }
 
@@ -13,6 +14,7 @@ namespace Lilly.CheatWork
         {
             Instance = this;
             settings = GetSettings<CheatWorkSettings>();
+            instantFishingIntervalBuffer = settings.InstantFishingInterval.ToString();
         }
 
         public override void DoSettingsWindowContents(Rect inRect)
@@ -32,7 +34,7 @@ namespace Lilly.CheatWork
             listing.CheckboxLabeled("지붕 없음 구역 지정 시 즉시 지붕 제거", ref settings.InstantRoofRemoval);
             listing.CheckboxLabeled("낚시 구역 즉시 낚시", ref settings.InstantFishing);
             listing.Label("자동 어획 주기(틱)");
-            listing.IntEntry(ref settings.InstantFishingInterval, 120f);
+            listing.IntEntry(ref settings.InstantFishingInterval, ref instantFishingIntervalBuffer, 1, 1);
             settings.InstantFishingInterval = Mathf.Max(1, settings.InstantFishingInterval);
             listing.CheckboxLabeled("폰의 낚시 작업 즉시 완료", ref settings.InstantFishingWork);
 
