@@ -200,7 +200,7 @@ namespace Lilly.CheatWork
                     // not apply damage or hediffs in automatic mode.
                     body.map.waterBodyTracker.lastNegativeCatchTick = Find.TickManager.TicksGame;
                     zone.Notify_Fished();
-                    return;
+                    continue;
                 }
 
                 bool rareCatch;
@@ -225,7 +225,10 @@ namespace Lilly.CheatWork
                         catches,
                         null, null, null, null, 0, true);
                     zone.Notify_Fished();
-                    return;
+                    if (DebugSettings.alwaysRareCatches)
+                        return;
+
+                    continue;
                 }
 
                 int remainingPopulation = Mathf.Max(
