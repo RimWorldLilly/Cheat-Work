@@ -6,10 +6,10 @@ using Verse.AI;
 
 namespace Lilly.CheatWork
 {
-    // Experimental remote-recipe mode skips the recipe work duration after vanilla
-    // has collected ingredients. Vanilla tick logic still performs bill callbacks
-    // and advances through the normal product-finalization toil. It does not yet
-    // bypass ingredient hauling or bill-giver access.
+    // Remote-recipe mode skips recipe work duration after the companion patch places
+    // selected ingredients directly into the bill job. Vanilla tick logic still
+    // performs bill callbacks and normal product finalization. The pawn must still
+    // reach and reserve the bill giver/worktable.
     [HarmonyPatch(typeof(Toils_Recipe), nameof(Toils_Recipe.DoRecipeWork))]
     internal static class Toils_Recipe_DoRecipeWork_InstantCooking_Patch
     {
