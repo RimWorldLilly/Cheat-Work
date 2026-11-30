@@ -51,8 +51,11 @@ namespace Lilly.CheatWork
             if (!cell.IsValid || !zone.IsFishable(cell))
                 return;
 
-            // Avoid applying harmful/letter-based outcomes outside the vanilla job flow.
-            if (FishingUtility.GetNegativeFishingOutcomes(fisher, cell).Any())
+            // GetNegativeFishingOutcomes can return null when Odyssey is unavailable.
+            // Do not attempt to reproduce harmful outcomes in this automatic helper.
+            List<NegativeFishingOutcomeDef> negativeOutcomes =
+                FishingUtility.GetNegativeFishingOutcomes(fisher, cell);
+            if (negativeOutcomes != null && negativeOutcomes.Count > 0)
                 return;
 
             bool rareCatch;
@@ -61,11 +64,19 @@ namespace Lilly.CheatWork
                 return;
 
             bool placedAny = false;
-            int count = catches.Sum(t => t.stackCount);
+            int count = catches.Sum(t => t != null ? t.stackCount : 0);
             foreach (Thing catchThing in catches)
             {
-                if (catchThing != null && GenPlace.TryPlaceThing(catchThing, fisher.Position, map, ThingPlaceMode.Near))
+                if (catchThing == null)
+                    continue;
+
+                // Fish should appear beside the fishing spot, not beside an unrelated
+                // colonist who may be on the other side of the map.
+                if (GenPlace.TryPlaceThing(catchThing, cell, map, ThingPlaceMode.Near) ||
+                    GenPlace.TryPlaceThing(catchThing, fisher.Position, map, ThingPlaceMode.Near))
+                {
                     placedAny = true;
+                }
             }
 
             if (!placedAny)
