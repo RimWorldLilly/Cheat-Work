@@ -46,21 +46,18 @@ namespace Lilly.CheatWork
         }
     }
 
-    // Fish already present when a new zone is drawn won't cause a population
-    // increase event. Process the available surplus once when the zone gets its
-    // first cell.
-    [HarmonyPatch(typeof(Zone), nameof(Zone.AddCell))]
-    internal static class Zone_AddCell_InstantFishing_Patch
+    // Run after the complete fishing-zone designator operation. A single drawing
+    // gesture can create multiple zones or include disconnected bodies of water.
+    [HarmonyPatch(typeof(Designator_ZoneAdd_Fishing),
+        nameof(Designator_ZoneAdd_Fishing.DesignateMultiCell))]
+    internal static class Designator_ZoneAdd_Fishing_InstantFishing_Patch
     {
         [HarmonyPostfix]
-        private static void Postfix(Zone __instance)
+        private static void Postfix()
         {
-            Zone_Fishing fishingZone = __instance as Zone_Fishing;
-            if (fishingZone == null || fishingZone.Cells.Count != 1 ||
-                !InstantFishingProcessor.CanRun(fishingZone.Map))
-                return;
-
-            InstantFishingProcessor.ProcessExistingStock(fishingZone);
+            Map map = Find.CurrentMap;
+            if (InstantFishingProcessor.CanRun(map))
+                InstantFishingProcessor.ProcessExistingZones(map);
         }
     }
 
@@ -82,17 +79,20 @@ namespace Lilly.CheatWork
                 return;
 
             foreach (Map map in Find.Maps)
-            {
-                if (!CanRun(map))
-                    continue;
+                ProcessExistingZones(map);
+        }
 
-                List<Zone> zones = map.zoneManager.AllZones;
-                for (int i = 0; i < zones.Count; i++)
-                {
-                    Zone_Fishing fishingZone = zones[i] as Zone_Fishing;
-                    if (fishingZone != null)
-                        ProcessExistingStock(fishingZone);
-                }
+        internal static void ProcessExistingZones(Map map)
+        {
+            if (!CanRun(map))
+                return;
+
+            List<Zone> zones = map.zoneManager.AllZones;
+            for (int i = 0; i < zones.Count; i++)
+            {
+                Zone_Fishing fishingZone = zones[i] as Zone_Fishing;
+                if (fishingZone != null)
+                    ProcessExistingStock(fishingZone);
             }
         }
 
