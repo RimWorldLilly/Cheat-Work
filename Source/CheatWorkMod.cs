@@ -119,7 +119,7 @@ namespace Lilly.CheatWork
             Scribe_Values.Look(ref InstantCooking, "instantCooking", LegacyEnabled);
             Scribe_Values.Look(ref RemoteRecipeWork, "remoteRecipeWork", false);
             Scribe_Values.Look(ref InstantRoofRemoval, "instantRoofRemoval", LegacyEnabled);
-            Scribe_Values.Look(ref InstantFishing, "instantFishing", false);
+            Scribe_Values.Look(ref InstantFishing, "instantFishing", true);
             Scribe_Values.Look(ref InstantFishingInterval, "instantFishingInterval", 250);
             InstantFishingInterval = Mathf.Max(1, InstantFishingInterval);
             Scribe_Values.Look(ref InstantFishingWork, "instantFishingWork", false);
