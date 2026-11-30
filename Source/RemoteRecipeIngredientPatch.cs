@@ -65,4 +65,32 @@ namespace Lilly.CheatWork
             __result.countQueue?.Clear();
         }
     }
+    // Keep the selected stacks reserved while the pawn walks to the bill giver.
+    [HarmonyPatch(typeof(JobDriver_DoBill), nameof(JobDriver_DoBill.TryMakePreToilReservations))]
+    internal static class JobDriver_DoBill_RemoteIngredientsReservation_Patch
+    {
+        [HarmonyPostfix]
+        private static void Postfix(JobDriver_DoBill __instance, ref bool __result)
+        {
+            if (!__result || !CheatWorkMod.RemoteRecipeWork ||
+                __instance == null || __instance.job == null ||
+                __instance.job.placedThings == null)
+            {
+                return;
+            }
+
+            Pawn pawn = __instance.pawn;
+            for (int i = 0; i < __instance.job.placedThings.Count; i++)
+            {
+                ThingCountClass ingredient = __instance.job.placedThings[i];
+                if (ingredient == null || ingredient.thing == null ||
+                    !pawn.Reserve(ingredient.thing, __instance.job, 1, -1, null, false, false))
+                {
+                    __result = false;
+                    return;
+                }
+            }
+        }
+    }
+
 }
