@@ -103,13 +103,15 @@ namespace Lilly.CheatWork
 
             // A single fishing zone can cover disconnected lakes of the same
             // water type. Process each actual WaterBody separately.
-            List<IntVec3> allFishableCells = new List<IntVec3>(zone.FishbleCells);
             Dictionary<WaterBody, List<IntVec3>> cellsByBody =
                 new Dictionary<WaterBody, List<IntVec3>>();
 
-            for (int i = 0; i < allFishableCells.Count; i++)
+            for (int i = 0; i < zone.Cells.Count; i++)
             {
-                IntVec3 cell = allFishableCells[i];
+                IntVec3 cell = zone.Cells[i];
+                if (!zone.IsFishable(cell))
+                    continue;
+
                 WaterBody body = cell.GetWaterBody(zone.Map);
                 if (body == null)
                     continue;
@@ -144,13 +146,15 @@ namespace Lilly.CheatWork
                 if (fishingZone == null || fishingZone.Cells.Count == 0)
                     continue;
 
-                List<IntVec3> zoneFishableCells =
-                    new List<IntVec3>(fishingZone.FishbleCells);
                 List<IntVec3> cellsInThisBody = new List<IntVec3>();
-                for (int j = 0; j < zoneFishableCells.Count; j++)
+                for (int j = 0; j < fishingZone.Cells.Count; j++)
                 {
-                    if (zoneFishableCells[j].GetWaterBody(body.map) == body)
-                        cellsInThisBody.Add(zoneFishableCells[j]);
+                    IntVec3 cell = fishingZone.Cells[j];
+                    if (fishingZone.IsFishable(cell) &&
+                        cell.GetWaterBody(body.map) == body)
+                    {
+                        cellsInThisBody.Add(cell);
+                    }
                 }
 
                 if (cellsInThisBody.Count == 0)
