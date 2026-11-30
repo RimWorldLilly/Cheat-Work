@@ -56,7 +56,13 @@ namespace Lilly.CheatWork
             List<NegativeFishingOutcomeDef> negativeOutcomes =
                 FishingUtility.GetNegativeFishingOutcomes(fisher, cell);
             if (negativeOutcomes != null && negativeOutcomes.Count > 0)
+            {
+                // Consume this fishing attempt and apply vanilla's cooldown without
+                // inflicting the negative effect in automatic zone mode.
+                map.waterBodyTracker.lastNegativeCatchTick = Find.TickManager.TicksGame;
+                zone.Notify_Fished();
                 return;
+            }
 
             bool rareCatch;
             List<Thing> catches = FishingUtility.GetCatchesFor(fisher, cell, false, out rareCatch);
