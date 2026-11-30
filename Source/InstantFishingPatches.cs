@@ -109,15 +109,35 @@ namespace Lilly.CheatWork
             if (zone == null || zone.Cells.Count == 0 || !CanRun(zone.Map))
                 return;
 
-            WaterBody body = zone.Cells[0].GetWaterBody(zone.Map);
-            if (body == null)
-                return;
+            // A single fishing zone can cover disconnected lakes of the same
+            // water type. Process each actual WaterBody separately.
+            List<IntVec3> allFishableCells = new List<IntVec3>(zone.FishbleCells);
+            Dictionary<WaterBody, List<IntVec3>> cellsByBody =
+                new Dictionary<WaterBody, List<IntVec3>>();
 
-            // Retain the fishing zone's vanilla population threshold. Only the
-            // fish population above that threshold is eligible for auto-catching.
-            float populationFloor = body.MaxPopulation *
-                Mathf.Clamp01(zone.targetPopulationPct);
-            ProcessZone(zone, body, populationFloor);
+            for (int i = 0; i < allFishableCells.Count; i++)
+            {
+                IntVec3 cell = allFishableCells[i];
+                WaterBody body = cell.GetWaterBody(zone.Map);
+                if (body == null)
+                    continue;
+
+                List<IntVec3> bodyCells;
+                if (!cellsByBody.TryGetValue(body, out bodyCells))
+                {
+                    bodyCells = new List<IntVec3>();
+                    cellsByBody.Add(body, bodyCells);
+                }
+                bodyCells.Add(cell);
+            }
+
+            foreach (KeyValuePair<WaterBody, List<IntVec3>> entry in cellsByBody)
+            {
+                WaterBody body = entry.Key;
+                float populationFloor = body.MaxPopulation *
+                    Mathf.Clamp01(zone.targetPopulationPct);
+                ProcessZone(zone, body, populationFloor, entry.Value);
+            }
         }
 
         internal static void ProcessPopulationIncrease(WaterBody body, float previousPopulation)
@@ -132,27 +152,34 @@ namespace Lilly.CheatWork
                 if (fishingZone == null || fishingZone.Cells.Count == 0)
                     continue;
 
-                WaterBody zoneBody = fishingZone.Cells[0].GetWaterBody(body.map);
-                if (zoneBody != body)
+                List<IntVec3> zoneFishableCells =
+                    new List<IntVec3>(fishingZone.FishbleCells);
+                List<IntVec3> cellsInThisBody = new List<IntVec3>();
+                for (int j = 0; j < zoneFishableCells.Count; j++)
+                {
+                    if (zoneFishableCells[j].GetWaterBody(body.map) == body)
+                        cellsInThisBody.Add(zoneFishableCells[j]);
+                }
+
+                if (cellsInThisBody.Count == 0)
                     continue;
 
                 // Catch only the newly regenerated amount, not the whole lake.
-                ProcessZone(fishingZone, body, previousPopulation);
+                ProcessZone(fishingZone, body, previousPopulation, cellsInThisBody);
                 if (body.Population <= previousPopulation)
                     return;
             }
         }
 
-        private static void ProcessZone(Zone_Fishing zone, WaterBody body, float populationFloor)
+        private static void ProcessZone(
+            Zone_Fishing zone,
+            WaterBody body,
+            float populationFloor,
+            List<IntVec3> fishableCells)
         {
             if (zone == null || body == null || !ReferenceEquals(zone.Map, body.map) ||
+                fishableCells == null || fishableCells.Count == 0 ||
                 !zone.ShouldFishNow || zone.AllFishableCellsFrozen)
-                return;
-
-            // Cache the fishable cells once. Rebuilding Zone_Fishing.FishbleCells
-            // inside a large batch would repeatedly scan every zone cell.
-            List<IntVec3> fishableCells = new List<IntVec3>(zone.FishbleCells);
-            if (fishableCells.Count == 0)
                 return;
 
             Pawn fisher = FindFisher(body.map);
