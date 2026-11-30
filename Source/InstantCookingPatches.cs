@@ -6,9 +6,10 @@ using Verse.AI;
 
 namespace Lilly.CheatWork
 {
-    // Complete cooking bills as soon as their ingredients have reached the work
-    // stage. The vanilla tick action still performs bill notifications and
-    // advances to the normal recipe finalization toil.
+    // Experimental remote-recipe mode skips the recipe work duration after vanilla
+    // has collected ingredients. Vanilla tick logic still performs bill callbacks
+    // and advances through the normal product-finalization toil. It does not yet
+    // bypass ingredient hauling or bill-giver access.
     [HarmonyPatch(typeof(Toils_Recipe), nameof(Toils_Recipe.DoRecipeWork))]
     internal static class Toils_Recipe_DoRecipeWork_InstantCooking_Patch
     {
@@ -22,12 +23,12 @@ namespace Lilly.CheatWork
             __result.tickIntervalAction = delta =>
             {
                 Pawn actor = __result.actor;
-                if (CheatWorkMod.InstantCooking &&
+                if ((CheatWorkMod.RemoteRecipeWork || CheatWorkMod.InstantCooking) &&
                     actor != null &&
                     actor.jobs != null &&
                     actor.jobs.curJob != null &&
                     actor.jobs.curJob.RecipeDef != null &&
-                    actor.jobs.curJob.RecipeDef.workSkill == SkillDefOf.Cooking)
+                    (CheatWorkMod.RemoteRecipeWork || actor.jobs.curJob.RecipeDef.workSkill == SkillDefOf.Cooking))
                 {
                     JobDriver_DoBill billDriver = actor.jobs.curDriver as JobDriver_DoBill;
                     if (billDriver != null)
