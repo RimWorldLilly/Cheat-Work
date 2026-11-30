@@ -20,7 +20,7 @@ namespace Lilly.CheatWork
                 return;
 
             int ticks = Find.TickManager.TicksGame;
-            if (ticks % 250 != 0 || ticks == lastCheckTick)
+            if (ticks % CheatWorkMod.InstantFishingInterval != 0 || ticks == lastCheckTick)
                 return;
             lastCheckTick = ticks;
 
@@ -102,3 +102,21 @@ namespace Lilly.CheatWork
         }
     }
 }
+
+
+    [HarmonyPatch(typeof(JobDriver_Fish), "MakeNewToils")]
+    internal static class JobDriver_Fish_InstantCompletion_Patch
+    {
+        [HarmonyPostfix]
+        private static void Postfix(ref IEnumerable<Toil> __result)
+        {
+            if (!CheatWorkMod.InstantFishingWork)
+                return;
+
+            foreach (Toil toil in __result)
+            {
+                if (toil != null)
+                    toil.defaultDuration = 1;
+            }
+        }
+    }
