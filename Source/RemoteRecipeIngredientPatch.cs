@@ -93,4 +93,42 @@ namespace Lilly.CheatWork
         }
     }
 
+    // The vanilla ingredient finder normally limits candidates to the bill's
+    // ingredientSearchRadius. In remote mode, allow ingredients anywhere on the
+    // same map; vanilla still applies ingredient filters, forbidden checks,
+    // reachability and reservation checks.
+    [HarmonyPatch]
+    internal static class WorkGiver_DoBill_RemoteIngredientSearchRadius_Patch
+    {
+        private static System.Reflection.MethodBase TargetMethod()
+        {
+            return AccessTools.Method(
+                typeof(WorkGiver_DoBill),
+                "TryFindBestBillIngredients");
+        }
+
+        [HarmonyPrefix]
+        private static void Prefix(Bill bill, out float __state)
+        {
+            __state = bill != null ? bill.ingredientSearchRadius : 999f;
+            if (CheatWorkMod.RemoteRecipeWork && bill != null)
+                bill.ingredientSearchRadius = 999f;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(Bill bill, float __state)
+        {
+            if (bill != null)
+                bill.ingredientSearchRadius = __state;
+        }
+
+        [HarmonyFinalizer]
+        private static Exception Finalizer(Bill bill, float __state, Exception __exception)
+        {
+            if (bill != null)
+                bill.ingredientSearchRadius = __state;
+            return __exception;
+        }
+    }
+
 }
