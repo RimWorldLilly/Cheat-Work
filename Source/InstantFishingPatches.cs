@@ -29,7 +29,7 @@ namespace Lilly.CheatWork
             if (newPopulation <= __state)
                 return;
 
-            InstantFishingProcessor.ProcessPopulationIncrease(__instance, __state);
+            InstantFishingProcessor.ProcessPopulationIncrease(__instance);
         }
     }
 
@@ -132,7 +132,7 @@ namespace Lilly.CheatWork
             }
         }
 
-        internal static void ProcessPopulationIncrease(WaterBody body, float previousPopulation)
+        internal static void ProcessPopulationIncrease(WaterBody body)
         {
             if (body == null || !CanRun(body.map))
                 return;
@@ -156,10 +156,11 @@ namespace Lilly.CheatWork
                 if (cellsInThisBody.Count == 0)
                     continue;
 
-                // Catch only the newly regenerated amount, not the whole lake.
-                ProcessZone(fishingZone, body, previousPopulation, cellsInThisBody);
-                if (body.Population <= previousPopulation)
-                    return;
+                // When the water body gains population, process all currently
+                // available fish above this zone's vanilla target-population floor.
+                float populationFloor = body.MaxPopulation *
+                    Mathf.Clamp01(fishingZone.targetPopulationPct);
+                ProcessZone(fishingZone, body, populationFloor, cellsInThisBody);
             }
         }
 
