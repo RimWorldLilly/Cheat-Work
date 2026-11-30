@@ -4,6 +4,7 @@ using HarmonyLib;
 using RimWorld;
 using Verse;
 using Verse.AI;
+using UnityEngine;
 
 namespace Lilly.CheatWork
 {
@@ -145,7 +146,13 @@ namespace Lilly.CheatWork
         private static void ProcessZone(Zone_Fishing zone, WaterBody body, float populationFloor)
         {
             if (zone == null || body == null || !ReferenceEquals(zone.Map, body.map) ||
-                !zone.ShouldFishNow || zone.AllFishableCellsFrozen || !zone.HasAnyFishableCells)
+                !zone.ShouldFishNow || zone.AllFishableCellsFrozen)
+                return;
+
+            // Cache the fishable cells once. Rebuilding Zone_Fishing.FishbleCells
+            // inside a large batch would repeatedly scan every zone cell.
+            List<IntVec3> fishableCells = new List<IntVec3>(zone.FishbleCells);
+            if (fishableCells.Count == 0)
                 return;
 
             Pawn fisher = FindFisher(body.map);
@@ -157,13 +164,9 @@ namespace Lilly.CheatWork
             int safetyLimit = 10000;
             while (safetyLimit-- > 0 &&
                 body.Population > populationFloor &&
-                zone.ShouldFishNow &&
-                !zone.AllFishableCellsFrozen &&
-                zone.HasAnyFishableCells)
+                zone.ShouldFishNow)
             {
-                IntVec3 cell = zone.RandomFishableCell;
-                if (!cell.IsValid || !zone.IsFishable(cell))
-                    return;
+                IntVec3 cell = fishableCells[Rand.Range(0, fishableCells.Count)];
 
                 List<NegativeFishingOutcomeDef> negativeOutcomes =
                     FishingUtility.GetNegativeFishingOutcomes(fisher, cell);
