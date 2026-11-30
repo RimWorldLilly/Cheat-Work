@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using RimWorld;
+using Verse;
+
+namespace Lilly.CheatWork
+{
+    [HarmonyPatch(typeof(GameComponentUtility), nameof(GameComponentUtility.GameComponentTick))]
+    internal static class InstantFishingTickPatch
+    {
+        private static int lastCheckTick = -1;
+
+        [HarmonyPostfix]
+        private static void Postfix()
+        {
+            if (!CheatWorkMod.InstantFishing || Scribe.mode != LoadSaveMode.Inactive ||
+                Current.ProgramState != ProgramState.Playing)
+                return;
+
+            int ticks = Find.TickManager.TicksGame;
+            if (ticks % 250 != 0 || ticks == lastCheckTick)
+                return;
+            lastCheckTick = ticks;
+
+            foreach (Map map in Find.Maps)
+            {
+                if (map == null || map.zoneManager == null)
+                    continue;
+                foreach (Zone zone in map.zoneManager.AllZones)
+                {
+                    Zone_Fishing fishingZone = zone as Zone_Fishing;
+                    if (fishingZone != null)
+                        TryFish(map, fishingZone);
+                }
+            }
+        }
+
+        private static void TryFish(Map map, Zone_Fishing zone)
+        {
+            if (!zone.ShouldFishNow || zone.AllFishableCellsFrozen || !zone.HasAnyFishableCells)
+                return;
+
+            Pawn fisher = FindFisher(map);
+            if (fisher == null)
+                return;
+
+            IntVec3 cell = zone.RandomFishableCell;
+            if (!cell.IsValid || !zone.IsFishable(cell))
+                return;
+
+            // Avoid applying harmful/letter-based outcomes outside the vanilla job flow.
+            if (FishingUtility.GetNegativeFishingOutcomes(fisher, cell).Any())
+                return;
+
+            bool rareCatch;
+            List<Thing> catches = FishingUtility.GetCatchesFor(fisher, cell, false, out rareCatch);
+            if (catches == null || catches.Count == 0)
+                return;
+
+            bool placedAny = false;
+            int count = catches.Sum(t => t.stackCount);
+            foreach (Thing catchThing in catches)
+            {
+                if (catchThing != null && GenPlace.TryPlaceThing(catchThing, fisher.Position, map, ThingPlaceMode.Near))
+                    placedAny = true;
+            }
+
+            if (!placedAny)
+                return;
+
+            if (rareCatch)
+            {
+                map.waterBodyTracker.lastRareCatchTick = Find.TickManager.TicksGame;
+                Find.LetterStack.ReceiveLetter("LetterLabelRareCatch".Translate(),
+                    "LetterTextRareCatch".Translate(fisher.Named("PAWN")) + ":\n" +
+                    catches.Select(x => x.LabelCap).ToLineList("  - ", false),
+                    LetterDefOf.PositiveEvent, catches, null, null, null, null, 0, true);
+            }
+            else
+            {
+                map.waterBodyTracker.Notify_Fished(cell, count);
+                Find.HistoryEventsManager.RecordEvent(
+                    new HistoryEvent(HistoryEventDefOf.SlaughteredFish,
+                        fisher.Named(HistoryEventArgsNames.Doer)), true);
+            }
+
+            zone.Notify_Fished();
+        }
+
+        private static Pawn FindFisher(Map map)
+        {
+            List<Pawn> pawns = map.mapPawns.FreeColonistsSpawned;
+            for (int i = 0; i < pawns.Count; i++)
+            {
+                Pawn pawn = pawns[i];
+                if (pawn != null && !pawn.Dead && !pawn.Downed && pawn.Faction == Faction.OfPlayer)
+                    return pawn;
+            }
+            return null;
+        }
+    }
+}
