@@ -107,17 +107,22 @@ namespace Lilly.CheatWork
     internal static class JobDriver_Fish_InstantCompletion_Patch
     {
         [HarmonyPostfix]
-        private static void Postfix(IEnumerable<Toil> __result)
+        private static void Postfix(ref IEnumerable<Toil> __result)
         {
             if (!CheatWorkMod.InstantFishingWork || __result == null)
                 return;
 
-            foreach (Toil toil in __result)
+            // Materialize the iterator once so the job receives the modified toils.
+            List<Toil> toils = __result.ToList();
+            for (int i = 0; i < toils.Count; i++)
             {
+                Toil toil = toils[i];
                 // Shorten only timed toils; keep instant and indefinite toils unchanged.
                 if (toil != null && toil.defaultDuration > 1)
                     toil.defaultDuration = 1;
             }
+
+            __result = toils;
         }
     }
 }
