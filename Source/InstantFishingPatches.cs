@@ -33,9 +33,9 @@ namespace Lilly.CheatWork
         }
     }
 
-    // One initial pass after the map/game finishes initialization. After this,
-    // regular processing is triggered only by WaterBody.Population increases.
-    [HarmonyPatch(typeof(GameComponentUtility), nameof(GameComponentUtility.FinalizeInit))]
+    // Game.FinalizeInit sets ProgramState to Playing after GameComponentUtility.FinalizeInit.
+    // Hook the outer method so saved fishing zones can be processed once the game is ready.
+    [HarmonyPatch(typeof(Game), nameof(Game.FinalizeInit))]
     internal static class InstantFishing_FinalizeInit_Patch
     {
         [HarmonyPostfix]
