@@ -29,6 +29,7 @@ namespace Lilly.CheatWork
             listing.CheckboxLabeled("즉시 파종", ref settings.InstantSowing);
             listing.CheckboxLabeled("요리 작업 즉시 완료", ref settings.InstantCooking);
             listing.CheckboxLabeled("지붕 없음 구역 지정 시 즉시 지붕 제거", ref settings.InstantRoofRemoval);
+            listing.CheckboxLabeled("낚시 구역 즉시 낚시", ref settings.InstantFishing);
 
             listing.Gap();
             listing.Label("추가 기능");
@@ -55,6 +56,7 @@ namespace Lilly.CheatWork
         public static bool InstantSowing => IsEnabled(s => s.InstantSowing);
         public static bool InstantCooking => IsEnabled(s => s.InstantCooking);
         public static bool InstantRoofRemoval => IsEnabled(s => s.InstantRoofRemoval);
+        public static bool InstantFishing => IsEnabled(s => s.InstantFishing);
         public static bool PreventCookingFoodPoisoning => IsEnabled(s => s.PreventCookingFoodPoisoning);
 
         private static bool IsEnabled(System.Func<CheatWorkSettings, bool> selector)
@@ -83,6 +85,7 @@ namespace Lilly.CheatWork
         public bool InstantSowing = true;
         public bool InstantCooking = true;
         public bool InstantRoofRemoval = true;
+        public bool InstantFishing = true;
         public bool PreventCookingFoodPoisoning = true;
         public bool AutoStoreWorkOutputs = true;
 
@@ -98,6 +101,7 @@ namespace Lilly.CheatWork
             Scribe_Values.Look(ref InstantSowing, "instantSowing", LegacyEnabled);
             Scribe_Values.Look(ref InstantCooking, "instantCooking", LegacyEnabled);
             Scribe_Values.Look(ref InstantRoofRemoval, "instantRoofRemoval", LegacyEnabled);
+            Scribe_Values.Look(ref InstantFishing, "instantFishing", false);
             Scribe_Values.Look(ref PreventCookingFoodPoisoning, "preventCookingFoodPoisoning", LegacyEnabled);
             Scribe_Values.Look(ref AutoStoreWorkOutputs, "autoStoreWorkOutputs", true);
         }
