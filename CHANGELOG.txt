@@ -1,3 +1,7 @@
+v1.5.63
+
+----------------------------------------
+
 v1.4.31
 
 - Added an independent setting to instantly finish cooking bills after ingredients have been delivered to the bill giver.
