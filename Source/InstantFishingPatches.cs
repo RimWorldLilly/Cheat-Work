@@ -118,8 +118,11 @@ namespace Lilly.CheatWork
             {
                 Toil toil = toils[i];
                 // Shorten only timed toils; keep instant and indefinite toils unchanged.
-                if (toil != null && toil.defaultDuration > 1)
+                if (toil != null && toil.defaultCompleteMode == ToilCompleteMode.Delay &&
+                    toil.defaultDuration > 1)
+                {
                     toil.defaultDuration = 1;
+                }
             }
 
             __result = toils;
