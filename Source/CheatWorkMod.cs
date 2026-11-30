@@ -6,7 +6,6 @@ namespace Lilly.CheatWork
     public sealed class CheatWorkMod : Mod
     {
         private readonly CheatWorkSettings settings;
-        private string instantFishingIntervalBuffer;
 
         public static CheatWorkMod Instance { get; private set; }
 
@@ -14,7 +13,6 @@ namespace Lilly.CheatWork
         {
             Instance = this;
             settings = GetSettings<CheatWorkSettings>();
-            instantFishingIntervalBuffer = settings.InstantFishingInterval.ToString();
         }
 
         public override void DoSettingsWindowContents(Rect inRect)
@@ -34,8 +32,6 @@ namespace Lilly.CheatWork
             listing.CheckboxLabeled("원격 레시피 작업(실험적, 재료 운반 및 작업시간 생략)", ref settings.RemoteRecipeWork);
             listing.CheckboxLabeled("지붕 없음 구역 지정 시 즉시 지붕 제거", ref settings.InstantRoofRemoval);
             listing.CheckboxLabeled("낚시 구역 즉시 낚시", ref settings.InstantFishing);
-            listing.Label("자동 어획 주기(틱)");
-            listing.IntEntry(ref settings.InstantFishingInterval, ref instantFishingIntervalBuffer, 1, 1);
             settings.InstantFishingInterval = Mathf.Max(1, settings.InstantFishingInterval);
             listing.CheckboxLabeled("폰의 낚시 작업 즉시 완료", ref settings.InstantFishingWork);
 
@@ -67,7 +63,6 @@ namespace Lilly.CheatWork
         public static bool RemoteRecipeWork => IsEnabled(s => s.RemoteRecipeWork);
         public static bool InstantRoofRemoval => IsEnabled(s => s.InstantRoofRemoval);
         public static bool InstantFishing => IsEnabled(s => s.InstantFishing);
-        public static int InstantFishingInterval => Mathf.Max(1, Instance?.settings?.InstantFishingInterval ?? 250);
         public static bool InstantFishingWork => IsEnabled(s => s.InstantFishingWork);
         public static bool PreventCookingFoodPoisoning => IsEnabled(s => s.PreventCookingFoodPoisoning);
 
@@ -100,7 +95,6 @@ namespace Lilly.CheatWork
         public bool RemoteRecipeWork = false;
         public bool InstantRoofRemoval = true;
         public bool InstantFishing = true;
-        public int InstantFishingInterval = 250;
         public bool InstantFishingWork = false;
         public bool PreventCookingFoodPoisoning = true;
         public bool AutoStoreWorkOutputs = true;
@@ -120,8 +114,6 @@ namespace Lilly.CheatWork
             Scribe_Values.Look(ref RemoteRecipeWork, "remoteRecipeWork", false);
             Scribe_Values.Look(ref InstantRoofRemoval, "instantRoofRemoval", LegacyEnabled);
             Scribe_Values.Look(ref InstantFishing, "instantFishing", true);
-            Scribe_Values.Look(ref InstantFishingInterval, "instantFishingInterval", 250);
-            InstantFishingInterval = Mathf.Max(1, InstantFishingInterval);
             Scribe_Values.Look(ref InstantFishingWork, "instantFishingWork", false);
             Scribe_Values.Look(ref PreventCookingFoodPoisoning, "preventCookingFoodPoisoning", LegacyEnabled);
             Scribe_Values.Look(ref AutoStoreWorkOutputs, "autoStoreWorkOutputs", true);
