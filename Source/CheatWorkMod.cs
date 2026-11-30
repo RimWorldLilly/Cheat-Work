@@ -28,7 +28,7 @@ namespace Lilly.CheatWork
             listing.CheckboxLabeled("즉시 식물 수확", ref settings.InstantPlantHarvest);
             listing.CheckboxLabeled("즉시 파종", ref settings.InstantSowing);
             listing.CheckboxLabeled("요리 작업 즉시 완료", ref settings.InstantCooking);
-            listing.CheckboxLabeled("원격 레시피 작업(실험적, 모든 레시피 즉시 완료)", ref settings.RemoteRecipeWork);
+            listing.CheckboxLabeled("원격 레시피 작업(실험적, 재료 운반 및 작업시간 생략)", ref settings.RemoteRecipeWork);
             listing.CheckboxLabeled("지붕 없음 구역 지정 시 즉시 지붕 제거", ref settings.InstantRoofRemoval);
             listing.CheckboxLabeled("낚시 구역 즉시 낚시", ref settings.InstantFishing);
 
