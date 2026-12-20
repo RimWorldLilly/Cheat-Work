@@ -3,26 +3,64 @@
   <name>Cheat Work</name>
   <packageId>lilly.cheatwork</packageId>
   <author>Lilly</author>
-  <supportedVersions>
-    <li>1.7</li>
-  </supportedVersions>
+  <url>https://github.com/RimWorldLilly/Cheat-Work</url>
+  <supportedVersions><li>1.7</li></supportedVersions>
   <modDependencies>
-    <li>
-      <packageId>brrainz.harmony</packageId>
-      <displayName>Harmony</displayName>
-      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
-    </li>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
   </modDependencies>
-  <loadAfter>
-    <li>brrainz.harmony</li>
-  </loadAfter>
-  <description>Completes supported work designations immediately, finishes cooking work as soon as ingredients are ready, and automatically stores haulable items produced by player work.
+  <loadAfter><li>brrainz.harmony</li></loadAfter>
+  <description>[한국어]
+Cheat Work는 Pawn이 작업을 예약하고 작업 시간을 소모하는 과정을 일부 생략해, 작업 지정 직후 또는 지정된 작업 단계에 도달했을 때 결과를 즉시 처리하는 RimWorld 1.7용 모드입니다. 각 기능은 모드 설정에서 개별적으로 켜고 끌 수 있습니다.
 
-Supported instant designations include mining, deconstruction, floor and foundation removal, plant cutting and harvesting, sowing in growing zones, and roof removal. Work-generated items from regular jobs (including crafting, fishing, harvesting, and deconstruction) are moved directly to a valid player storage cell. Vanilla storage filters, priorities, and available-space rules are respected; outputs remain where they were produced if no suitable storage cell is available. This behavior can be toggled in mod settings.
+[즉시 작업 처리]
+• 채굴·광맥 채굴: 채굴 지정을 즉시 처리합니다. 광맥 채굴은 지정 도구의 FloodFill 탐색이 끝난 뒤 다음 게임 틱에 처리하며, 안개가 걷힌 연결 광맥에도 MineVein 지정을 추가할 수 있습니다.
+• 건물 해체 및 수리: 해체 지정은 즉시 완료하고, 수리 작업은 예약 확인이 성공하면 대상 건물의 내구도를 최대치로 회복합니다.
+• 바닥·기초 제거: 바닥과 브리지 등 기초 제거 지정을 즉시 처리합니다.
+• 식물 제초·수확: 해당 작업 지정을 즉시 처리합니다.
+• 파종: 재배 구역에서 작물을 선택하거나 구역에 새 셀을 추가할 때 즉시 파종합니다. 계절, 재배 가능 여부 및 주변 식물 제한을 확인합니다.
+• 지붕 제거: 지붕 없음 구역으로 지정된 셀의 지붕 제거를 즉시 처리합니다.
+• 요리: 재료 수집과 조리대까지 운반은 바닐라 흐름대로 진행하고, 조리 작업 단계에 도달하면 바닐라 음식 생성·재료 소비·bill 완료 절차를 즉시 실행합니다.
+• 낚시 구역 즉시 처리: 낚시 구역의 목표 개체수보다 물고기 수가 증가하면 해당 구역의 물고기를 처리합니다. 기존 낚시 구역은 세이브 초기화 후와 새 구역 생성 시에도 검사합니다.
+• Pawn 낚시 작업 즉시 완료: 별도 옵션으로 Pawn이 수행하는 낚시 작업의 완료 시간을 생략할 수 있습니다.
+• 원격 레시피 작업(실험적): 별도 옵션으로 지원되는 레시피의 재료 운반과 작업 시간을 생략하는 기능을 제공합니다.
 
-즉시 작업 지정을 처리하고, 재료가 준비되면 요리 작업을 즉시 완료하며, 플레이어 작업으로 생성된 운반 가능 아이템을 저장고로 자동 이동합니다.
+[요리 식중독 및 결과물 저장]
+• 조리 식중독 방지: 음식 제작 과정에서 오염된 주방이나 요리 기술 부족으로 발생하는 식중독을 방지합니다. 상한 음식이나 위험한 음식을 먹어서 발생하는 식중독까지 차단하지는 않습니다.
+• 결과물 자동 저장: 플레이어 작업으로 생성된 운반 가능 아이템을 바닐라 저장 필터와 우선순위에 맞는 저장고 칸으로 즉시 이동합니다. 제작품, 낚시·수확 산출물, 채굴·해체 부산물 등이 대상입니다.
+• 이미 유효한 저장고에 있거나 허용되는 저장 칸이 없으면 이동하지 않습니다. 스택 병합과 실제 배치는 바닐라 로직을 사용합니다.
 
-채굴, 해체, 바닥 및 기초 제거, 식물 제초와 수확, 파종 구역의 즉시 파종, 지붕 제거를 지원합니다. 요리 작업은 재료 수집 이후 조리 단계만 즉시 완료합니다. 일반 작업(제작, 낚시, 수확, 해체 등)으로 생성된 아이템도 플레이어 저장고의 유효한 칸으로 즉시 이동합니다. 바닐라 저장 필터, 우선순위와 공간 조건을 따르며, 알맞은 저장 칸이 없으면 결과물은 생성 위치에 남습니다. 이 기능은 모드 설정에서 켜고 끌 수 있습니다.</description>
+[설정 및 기본값]
+• 옵션 > 모드 설정 > Cheat Work에서 채굴, 해체, 수리, 바닥/기초 제거, 제초, 수확, 파종, 요리, 원격 레시피 작업, 지붕 제거, 낚시 구역, Pawn 낚시 작업, 조리 식중독 방지, 결과물 자동 저장을 각각 설정합니다.
+• 대부분의 즉시 처리 및 자동 저장 옵션은 기본 활성화입니다. 원격 레시피 작업과 Pawn 낚시 작업 즉시 완료는 기본 비활성화입니다.
+• 즉시 처리 기능은 일반 작업 예약을 만들거나 작업자를 기다리지 않습니다. 다만 요리는 재료 수집과 운반을 바닐라 방식으로 마친 뒤 조리 단계에서 완료됩니다.
 
-  <modVersion>1.5.85</modVersion>
+Harmony가 필요합니다.
+
+[English]
+Cheat Work skips selected pawn work reservations or work duration and processes supported work designations immediately in RimWorld 1.7. Each feature has its own Mod Settings toggle.
+
+[Instant work]
+• Mining and vein mining: processes mining designations immediately. Vein mining waits until the designator's FloodFill operation has finished, then processes the connected vein on the next game tick.
+• Deconstruction and repair: deconstruction is completed immediately; when a repair job successfully reserves its target, the building is restored to maximum hit points.
+• Floor and foundation removal: immediately processes removal designations for floors and bridges.
+• Plant cutting and harvesting: immediately processes the corresponding designations.
+• Sowing: sows immediately when a crop is selected for a growing zone or cells are added. Season, sowability, and nearby-plant restrictions are still checked.
+• Roof removal: processes roof removal when a cell is designated as a no-roof area.
+• Cooking: ingredient collection and delivery to the bill giver remain vanilla. Once the cooking toil begins, the vanilla recipe completion path runs immediately, including ingredient consumption, product creation, and bill completion.
+• Instant fishing zones: processes available fish when a water body's population rises above a fishing zone's target population floor. Existing zones are checked after game initialization and newly drawn zones are processed.
+• Instant pawn fishing work: a separate optional setting skips the work duration of pawn fishing jobs.
+• Remote recipe work (experimental): an optional mode for supported recipes that skips ingredient hauling and recipe work time.
+
+[Cooking food poisoning and output storage]
+• Prevent cooking-related food poisoning caused by dirty kitchens or low cooking skill. It does not prevent food poisoning from eating spoiled or otherwise unsafe food.
+• Automatically moves haulable items produced by player work to valid storage cells using vanilla storage filters and priorities. Outputs include crafted items, fishing/harvest products, and mining/deconstruction products.
+• Items already in valid storage or without an allowed free storage cell are left in place. Vanilla placement and stack-merging logic is retained.
+
+[Settings]
+Open Options > Mod Settings > Cheat Work to configure mining, deconstruction, repair, floor/foundation removal, plant cutting, harvesting, sowing, cooking, remote recipe work, roof removal, fishing zones, pawn fishing work, cooking food-poisoning prevention, and output storage independently. Most instant-work and storage options default to enabled; remote recipe work and instant pawn fishing work default to disabled.
+
+Harmony is required. Cooking still waits for vanilla ingredient collection and delivery before the cooking step is completed.
+
+More details &amp; source code: https://github.com/RimWorldLilly/Cheat-Work#readme</description>
+  <modVersion IgnoreIfNoMatchingField="True">1.5.88</modVersion>
 </ModMetaData>
