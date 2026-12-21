@@ -1,9 +1,10 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
   <name>Cheat Work</name>
   <packageId>lilly.cheatwork</packageId>
   <author>Lilly</author>
   <url>https://github.com/RimWorldLilly/Cheat-Work</url>
+  <modIconPath>Lilly_64</modIconPath>
   <supportedVersions><li>1.7</li></supportedVersions>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
@@ -62,5 +63,5 @@ Open Options > Mod Settings > Cheat Work to configure mining, deconstruction, re
 Harmony is required. Cooking still waits for vanilla ingredient collection and delivery before the cooking step is completed.
 
 More details &amp; source code: https://github.com/RimWorldLilly/Cheat-Work#readme</description>
-  <modVersion IgnoreIfNoMatchingField="True">1.5.88</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">1.5.89</modVersion>
 </ModMetaData>
