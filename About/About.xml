@@ -62,6 +62,16 @@ Open Options > Mod Settings > Cheat Work to configure mining, deconstruction, re
 
 Harmony is required. Cooking still waits for vanilla ingredient collection and delivery before the cooking step is completed.
 
+[저작권 및 라이선스]
+저작권자: Copyright (C) 2026 Lilly
+라이선스: GNU General Public License v3.0 only (GPL-3.0-only)
+라이선스 전문: https://github.com/RimWorldLilly/Cheat-Work/blob/main/LICENSE
+
+[Copyright &amp; License]
+Copyright holder: Copyright (C) 2026 Lilly
+License: GNU General Public License v3.0 only (GPL-3.0-only)
+Full license text: https://github.com/RimWorldLilly/Cheat-Work/blob/main/LICENSE
+
 More details &amp; source code: https://github.com/RimWorldLilly/Cheat-Work#readme</description>
-  <modVersion IgnoreIfNoMatchingField="True">1.5.89</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">1.5.90</modVersion>
 </ModMetaData>
