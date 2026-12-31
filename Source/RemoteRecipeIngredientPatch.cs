@@ -113,7 +113,7 @@ namespace Lilly.CheatWork
         {
             __state = bill != null ? bill.ingredientSearchRadius : 999f;
             if (CheatWorkMod.RemoteRecipeWork && bill != null)
-                bill.ingredientSearchRadius = 999f;
+                bill.ingredientSearchRadius = CheatWorkMod.RemoteIngredientSearchRadius;
         }
 
         [HarmonyPostfix]
