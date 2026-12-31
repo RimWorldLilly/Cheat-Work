@@ -6,6 +6,7 @@ namespace Lilly.CheatWork
     public sealed class CheatWorkMod : Mod
     {
         private readonly CheatWorkSettings settings;
+        private string remoteIngredientSearchRadiusBuffer = string.Empty;
 
         public static CheatWorkMod Instance { get; private set; }
 
@@ -13,6 +14,7 @@ namespace Lilly.CheatWork
         {
             Instance = this;
             settings = GetSettings<CheatWorkSettings>();
+            remoteIngredientSearchRadiusBuffer = settings.RemoteIngredientSearchRadius.ToString("0.##");
         }
 
         public override void DoSettingsWindowContents(Rect inRect)
@@ -30,6 +32,30 @@ namespace Lilly.CheatWork
             listing.CheckboxLabeled("즉시 파종", ref settings.InstantSowing);
             listing.CheckboxLabeled("요리 작업 즉시 완료", ref settings.InstantCooking);
             listing.CheckboxLabeled("원격 레시피 작업(실험적, 재료 운반 및 작업시간 생략)", ref settings.RemoteRecipeWork);
+            if (settings.RemoteRecipeWork)
+            {
+                listing.Label("원격 재료 검색 반경 / Remote ingredient search radius: " +
+                    settings.RemoteIngredientSearchRadius.ToString("0.##") + " cells / 칸");
+                Rect radiusRow = listing.GetRect(30f);
+                Rect radiusSlider = new Rect(radiusRow.x, radiusRow.y,
+                    radiusRow.width * 0.68f, radiusRow.height);
+                Rect radiusInput = new Rect(radiusSlider.xMax + 8f, radiusRow.y,
+                    radiusRow.width - radiusSlider.width - 8f, radiusRow.height);
+                float previousRadius = settings.RemoteIngredientSearchRadius;
+                settings.RemoteIngredientSearchRadius = Widgets.HorizontalSlider(
+                    radiusSlider, settings.RemoteIngredientSearchRadius, 1f, 1000f,
+                    false, null, null, null, 1f);
+                if (!Mathf.Approximately(previousRadius, settings.RemoteIngredientSearchRadius))
+                    remoteIngredientSearchRadiusBuffer = settings.RemoteIngredientSearchRadius.ToString("0.##");
+                Widgets.TextFieldNumeric<float>(
+                    radiusInput,
+                    ref settings.RemoteIngredientSearchRadius,
+                    ref remoteIngredientSearchRadiusBuffer,
+                    1f,
+                    1000f);
+                settings.RemoteIngredientSearchRadius = Mathf.Clamp(
+                    settings.RemoteIngredientSearchRadius, 1f, 1000f);
+            }
             listing.CheckboxLabeled("지붕 없음 구역 지정 시 즉시 지붕 제거", ref settings.InstantRoofRemoval);
             bool wasInstantFishingEnabled = settings.InstantFishing;
             listing.CheckboxLabeled("낚시 구역 즉시 낚시", ref settings.InstantFishing);
@@ -66,6 +92,15 @@ namespace Lilly.CheatWork
         public static bool InstantSowing => IsEnabled(s => s.InstantSowing);
         public static bool InstantCooking => IsEnabled(s => s.InstantCooking);
         public static bool RemoteRecipeWork => IsEnabled(s => s.RemoteRecipeWork);
+        public static float RemoteIngredientSearchRadius
+        {
+            get
+            {
+                return Instance == null || Instance.settings == null
+                    ? 999f
+                    : Instance.settings.RemoteIngredientSearchRadius;
+            }
+        }
         public static bool InstantRoofRemoval => IsEnabled(s => s.InstantRoofRemoval);
         public static bool InstantFishing => IsEnabled(s => s.InstantFishing);
         public static bool InstantFishingWork => IsEnabled(s => s.InstantFishingWork);
@@ -98,6 +133,7 @@ namespace Lilly.CheatWork
         public bool InstantSowing = true;
         public bool InstantCooking = true;
         public bool RemoteRecipeWork = false;
+        public float RemoteIngredientSearchRadius = 999f;
         public bool InstantRoofRemoval = true;
         public bool InstantFishing = true;
         public bool InstantFishingWork = false;
@@ -117,6 +153,9 @@ namespace Lilly.CheatWork
             Scribe_Values.Look(ref InstantSowing, "instantSowing", LegacyEnabled);
             Scribe_Values.Look(ref InstantCooking, "instantCooking", LegacyEnabled);
             Scribe_Values.Look(ref RemoteRecipeWork, "remoteRecipeWork", false);
+            Scribe_Values.Look(ref RemoteIngredientSearchRadius, "remoteIngredientSearchRadius", 999f);
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+                RemoteIngredientSearchRadius = Mathf.Clamp(RemoteIngredientSearchRadius, 1f, 1000f);
             Scribe_Values.Look(ref InstantRoofRemoval, "instantRoofRemoval", LegacyEnabled);
             Scribe_Values.Look(ref InstantFishing, "instantFishing", true);
             Scribe_Values.Look(ref InstantFishingWork, "instantFishingWork", false);
