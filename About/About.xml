@@ -23,7 +23,7 @@ Cheat Work는 Pawn이 작업을 예약하고 작업 시간을 소모하는 과�
 • 요리: 재료 수집과 조리대까지 운반은 바닐라 흐름대로 진행하고, 조리 작업 단계에 도달하면 바닐라 음식 생성·재료 소비·bill 완료 절차를 즉시 실행합니다.
 • 낚시 구역 즉시 처리: 낚시 구역의 목표 개체수보다 물고기 수가 증가하면 해당 구역의 물고기를 처리합니다. 기존 낚시 구역은 세이브 초기화 후와 새 구역 생성 시에도 검사합니다.
 • Pawn 낚시 작업 즉시 완료: 별도 옵션으로 Pawn이 수행하는 낚시 작업의 완료 시간을 생략할 수 있습니다.
-• 원격 레시피 작업(실험적): 별도 옵션으로 지원되는 레시피의 재료 운반과 작업 시간을 생략하는 기능을 제공합니다.
+• 원격 레시피 작업(실험적): 별도 옵션으로 지원되는 레시피의 재료 운반과 작업 시간을 생략합니다. 재료 검색 반경은 기본 999칸이며 모드 옵션에서 1~1000칸으로 조정할 수 있습니다.
 
 [요리 식중독 및 결과물 저장]
 • 조리 식중독 방지: 음식 제작 과정에서 오염된 주방이나 요리 기술 부족으로 발생하는 식중독을 방지합니다. 상한 음식이나 위험한 음식을 먹어서 발생하는 식중독까지 차단하지는 않습니다.
@@ -50,7 +50,7 @@ Cheat Work skips selected pawn work reservations or work duration and processes 
 • Cooking: ingredient collection and delivery to the bill giver remain vanilla. Once the cooking toil begins, the vanilla recipe completion path runs immediately, including ingredient consumption, product creation, and bill completion.
 • Instant fishing zones: processes available fish when a water body's population rises above a fishing zone's target population floor. Existing zones are checked after game initialization and newly drawn zones are processed.
 • Instant pawn fishing work: a separate optional setting skips the work duration of pawn fishing jobs.
-• Remote recipe work (experimental): an optional mode for supported recipes that skips ingredient hauling and recipe work time.
+• Remote recipe work (experimental): an optional mode for supported recipes that skips ingredient hauling and recipe work time. The ingredient search radius defaults to 999 cells and can be adjusted from 1 to 1,000 cells in Mod Settings.
 
 [Cooking food poisoning and output storage]
 • Prevent cooking-related food poisoning caused by dirty kitchens or low cooking skill. It does not prevent food poisoning from eating spoiled or otherwise unsafe food.
@@ -73,5 +73,5 @@ License: GNU General Public License v3.0 only (GPL-3.0-only)
 Full license text: https://github.com/RimWorldLilly/Cheat-Work/blob/main/LICENSE
 
 More details &amp; source code: https://github.com/RimWorldLilly/Cheat-Work#readme</description>
-  <modVersion IgnoreIfNoMatchingField="True">1.5.91</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">1.5.95</modVersion>
 </ModMetaData>
